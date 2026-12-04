@@ -51,6 +51,9 @@ h2{font-size:clamp(24px,4vw,32px);line-height:1.1;letter-spacing:-.02em;margin:4
 .dish{margin:0;padding-left:20px}.dish li{margin:2px 0 12px;line-height:1.7}
 .when{display:inline-block;padding:0 8px;border-radius:999px;background:#e8ecfa;color:#1d2a63;font-size:13px;font-weight:700;line-height:22px;white-space:nowrap}
 .pr{font-size:13px;font-weight:700;color:#8a4a00;white-space:nowrap}
+.dsort{position:sticky;top:61px;z-index:4;background:var(--bg);padding:8px 0;margin:8px 0 4px}.dsort button{min-height:40px;padding:0 16px;font-weight:700}
+.dtag{display:inline-block;padding:0 7px;border-radius:6px;background:#f1efe9;color:#5a554d;font-size:12px;font-weight:700;line-height:20px;white-space:nowrap}
+.dflat{padding-left:26px}.dflat li{padding-bottom:10px;border-bottom:1px solid var(--line)}
 .rsv{display:inline-block;margin:0 6px 0 2px;padding:1px 9px;border-radius:999px;background:#0a7a5a;color:#fff;font-size:12px;font-weight:700;line-height:20px;vertical-align:1px;white-space:nowrap}
 h3{font-size:18px;margin:26px 0 8px}
 p.lead{margin:0 0 14px;max-width:70ch}
@@ -237,9 +240,28 @@ const picUrl=(n,ctx)=>'https://www.google.com/search?tbm=isch&q='+encodeURICompo
 const jpLine=(j,u)=>j?'<div class="jpn" lang="ja">'+esc(j)+(u?' <span class="jpu">추정</span>':'')+'</div>':'';
 const picQ=(f,ctx)=>f.jp&&!f.jpu?'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(f.jp):picUrl(f.n,ctx);
 const apRow=(o)=>'<li data-s="'+esc((o.n+' '+o.k+' '+o.m+' '+o.t).toLowerCase())+'"'+(o.a?' data-a="'+esc(o.a)+'"':'')+'>'+o.left+'<div><span class="nm2">'+esc(o.n)+'</span><span class="k2">'+esc(o.k)+'</span>'+jpLine(o.jp,o.jpu)+'</div>'+'<span class="lk"><a class="map" href="'+o.url+'">지도</a><a class="map" href="'+o.pic+'" target="_blank" rel="noopener">사진</a></span>'+(o.meta?'<div class="m2">'+o.meta+'</div>':'')+'</li>';
+let dSort='menu';try{dSort=localStorage.getItem('osaka-dsort')||'menu'}catch(e){}
+const dTimes=['점심','오후','저녁','밤'];
+const dDays=w=>(w.match(/\d(?=일|·\d)/g)||[]).map(Number);
+const dTime=(w,d)=>{const ps=w.split('·');let k=ps.findIndex(x=>x.indexOf(String(d))>=0);if(k<0)k=0;for(let a=k;a<ps.length;a++){const t=dTimes.find(t=>ps[a].indexOf(t)>=0);if(t)return t}return ''};
+const dArea=w=>{let c=-1;dTimes.forEach(t=>{const k=w.lastIndexOf(t);if(k>=0&&k+t.length>c)c=k+t.length});if(c<0){const k=w.lastIndexOf('일 ');c=k>=0?k+1:0}return w.slice(c).trim()};
+const dLinks=x=>'<a class="map" href="'+(x.pid?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.q)+'&query_place_id='+x.pid:mapUrl(x.q))+'" target="_blank" rel="noopener">지도</a> <a class="map" href="'+imgUrl(x.q+' 料理')+'" target="_blank" rel="noopener">사진</a>';
+const dRow=(x,chip,dish)=>'<li>'+(x.plan?'<span class="rsv">일정</span>':'')+'<b>'+esc(x.n)+'</b>'+(dish?' <span class="dtag">'+esc(dish)+'</span>':'')+'<br><span class="when">'+esc(chip)+'</span> <span class="pr">'+esc(x.p)+'</span><br><span class="sc">'+esc(x.m)+'</span> '+dLinks(x)+'</li>';
+const dFlat=()=>{const m=new Map();DATA.dish.groups.forEach(g=>g.items.forEach(it=>it.s.forEach(x=>{const k=x.n;if(m.has(k)){const o=m.get(k);if(o.dish.indexOf(it.d)<0)o.dish.push(it.d);if(x.plan)o.x=Object.assign({},o.x,{plan:1})}else m.set(k,{x:x,dish:[it.d]})})));return [...m.values()]};
 const foodView=()=>{const G=DATA.dish;let n=0;G.groups.forEach(g=>n+=g.items.length);
 let h='<div class="kick">부록</div><h2>음식별 추천 식당</h2><p class="lead">일본·오사카 대표 음식 '+n+'가지와, 음식마다 <b>우리 일정의 날짜·장소에 맞춘 집</b>입니다. 파란 표시는 <b>가기 좋은 때</b>, 그 옆은 <b>1인 가격대</b>입니다. <span class="rsv">일정</span>은 이미 일정에 넣은 곳입니다. <b>지도</b>는 구글 지도, <b>사진</b>은 구글 이미지 검색이 열립니다.</p><p class="sc">평점·영업시간·휴무는 2026년 12월 4일 구글 기준입니다. 가격대는 값을 확인한 곳은 금액을 적었고, 나머지는 구글 가격 등급을 옮긴 것(추정)입니다. 구글 평점 4.9 이상에 후기가 수천 개인 관광지 가게는 뺐습니다.</p>';
-G.groups.forEach(g=>{h+='<h3>'+esc(g.title)+'</h3><div class="scroll"><table class="stack cpn"><thead><tr><th>음식</th><th>추천 식당</th></tr></thead><tbody>'+g.items.map(it=>'<tr><td class="k" data-l="음식"><b>'+esc(it.d)+'</b> <a class="map" href="'+imgUrl(it.d.split(' (')[0]+' 오사카 음식')+'" target="_blank" rel="noopener">사진</a><br><span class="sc">'+esc(it.k)+'</span></td><td data-l="추천 식당"><ol class="dish">'+it.s.map(x=>'<li>'+(x.plan?'<span class="rsv">일정</span>':'')+'<b>'+esc(x.n)+'</b><br><span class="when">'+esc(x.w)+'</span> <span class="pr">'+esc(x.p)+'</span><br><span class="sc">'+esc(x.m)+'</span> <a class="map" href="'+(x.pid?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.q)+'&query_place_id='+x.pid:mapUrl(x.q))+'" target="_blank" rel="noopener">지도</a> <a class="map" href="'+imgUrl(x.q+' 料理')+'" target="_blank" rel="noopener">사진</a></li>').join('')+'</ol></td></tr>').join('')+'</tbody></table></div>'});
+h+='<div class="ap-chips dsort" role="group" aria-label="정렬">'+[['menu','메뉴별'],['day','일정별'],['price','가격대별']].map(o=>'<button type="button" data-dsort="'+o[0]+'" aria-pressed="'+(dSort===o[0])+'">'+o[1]+'</button>').join('')+'</div>';
+if(dSort==='day'){const F=dFlat();
+  DATA.days.forEach((d,ix)=>{const dn=ix+1;const L=F.filter(o=>dDays(o.x.w).indexOf(dn)>=0).map(o=>({o:o,t:dTime(o.x.w,dn),a:dArea(o.x.w)}));if(!L.length)return;
+    L.sort((a,b)=>{const ta=a.t?dTimes.indexOf(a.t):2.5,tb=b.t?dTimes.indexOf(b.t):2.5;return ta-tb||a.a.localeCompare(b.a,'ko')||(b.o.x.plan||0)-(a.o.x.plan||0)});
+    h+='<h3>'+esc(d.tag+' '+d.date)+' <small>'+L.length+'곳</small></h3><ol class="dish dflat">'+L.map(r=>dRow(r.o.x,(r.t?r.t+' ':'')+r.a,r.o.dish.join('·'))).join('')+'</ol>'});
+  const N=F.filter(o=>!dDays(o.x.w).length);if(N.length)h+='<h3>일정과 안 맞는 곳</h3><ol class="dish dflat">'+N.map(o=>dRow(o.x,o.x.w,o.dish.join('·'))).join('')+'</ol>';
+}else if(dSort==='price'){const F=dFlat();
+  [['간식','간식 (1천 엔 안팎)'],['저렴','저렴 (~1천 엔대)'],['보통','보통 (1~3천 엔)'],['비쌈','비쌈 (3천~1만 엔)'],['고급','고급 (1만 엔~)']].forEach(t=>{const L=F.filter(o=>o.x.p.indexOf(t[0])===0);if(!L.length)return;
+    L.sort((a,b)=>((dDays(a.x.w)[0]||9)-(dDays(b.x.w)[0]||9))||a.x.w.localeCompare(b.x.w,'ko')||a.x.n.localeCompare(b.x.n,'ko'));
+    h+='<h3>'+esc(t[1])+' <small>'+L.length+'곳</small></h3><ol class="dish dflat">'+L.map(o=>dRow(o.x,o.x.w,o.dish.join('·'))).join('')+'</ol>'});
+}else{
+G.groups.forEach(g=>{h+='<h3>'+esc(g.title)+'</h3><div class="scroll"><table class="stack cpn"><thead><tr><th>음식</th><th>추천 식당</th></tr></thead><tbody>'+g.items.map(it=>'<tr><td class="k" data-l="음식"><b>'+esc(it.d)+'</b> <a class="map" href="'+imgUrl(it.d.split(' (')[0]+' 오사카 음식')+'" target="_blank" rel="noopener">사진</a><br><span class="sc">'+esc(it.k)+'</span></td><td data-l="추천 식당"><ol class="dish">'+it.s.map(x=>dRow(x,x.w,'')).join('')+'</ol></td></tr>').join('')+'</tbody></table></div>'});}
 return h};
 const apFilter=()=>{const q=(document.getElementById('fq')?.value||'').trim().toLowerCase();let shown=0;
   view.querySelectorAll('.ap section').forEach(sec=>{const isPlan=sec.dataset.sec==='plan';const secOn=apArea==='전체'||(apArea==='일정에 넣은 곳'?isPlan:sec.dataset.sec===apArea);let n=0;
@@ -306,6 +328,7 @@ if(topLevel)document.addEventListener('click',e=>{const l=e.target.closest('a.ma
 view.addEventListener('input',e=>{if(e.target.id==='fq')apFilter()});
 view.addEventListener('click',e=>{const b=e.target.closest('[data-area]');if(!b)return;apArea=b.dataset.area;view.querySelectorAll('[data-area]').forEach(x=>x.setAttribute('aria-pressed',x===b));apFilter()});
 view.addEventListener('click',e=>{const b=e.target.closest('[data-dncat]');if(!b)return;dnCat=b.dataset.dncat;try{localStorage.setItem('osaka-dncat',dnCat)}catch(x){}const y=window.scrollY;go('don');window.scrollTo(0,y)});
+view.addEventListener('click',e=>{const b=e.target.closest('[data-dsort]');if(!b)return;dSort=b.dataset.dsort;try{localStorage.setItem('osaka-dsort',dSort)}catch(x){}go('food');const t=view.querySelector('.dsort');if(t)t.scrollIntoView({block:'start'})});
 view.addEventListener('click',e=>{const b=e.target.closest('[data-cvst]');if(!b)return;cvSt=b.dataset.cvst;try{localStorage.setItem('osaka-cvst',cvSt)}catch(x){}const y=window.scrollY;go('conv');window.scrollTo(0,y)});
 view.addEventListener('click',e=>{const tr=e.target.closest('[data-go]');if(tr&&!e.target.closest('a'))go(tr.dataset.go)});
 window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
