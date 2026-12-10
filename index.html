@@ -57,6 +57,9 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 .sched li.now{background:color-mix(in srgb,var(--red) 10%,transparent);box-shadow:inset 4px 0 0 var(--red)}
 .nowtag{display:table;margin-top:4px;font-size:11px;font-weight:800;color:#fff;background:var(--red);border-radius:6px;padding:1px 6px;vertical-align:2px}
 .nowtag.nx{background:var(--mut)}
+.sched.main li .t{color:light-dark(#1f5fbf,#8fb8ff)}
+.sched.main li.past .t{color:var(--mut);font-weight:600}
+.sched.main li.now .t{color:var(--red)}
 main{max-width:1100px;margin:0 auto;padding:18px max(4vw,16px) 60px}
 h2{font-size:clamp(24px,4vw,32px);line-height:1.1;letter-spacing:-.02em;margin:4px 0 6px}
 .kick{color:var(--red);font-weight:700;font-size:15px}
@@ -356,13 +359,15 @@ const nowInfo=()=>{const J=jpNow();const di=Math.round((new Date(J.y,J.m-1,J.d)-
   return {di,ci,ni:ci+1<rows.length?ci+1:-1,min:J.min,rows}};
 const markNow=()=>{const N=nowInfo();const pill=document.getElementById('nowpill'),btn=document.getElementById('nowbtn');
   view.querySelectorAll('.sched li.now,.sched li.nxt').forEach(li=>li.classList.remove('now','nxt'));view.querySelectorAll('.nowtag').forEach(x=>x.remove());
-  if(!N){pill.style.display='none';return}
+  if(!N){pill.style.display='none';const J=jpNow(),di=Math.round((new Date(J.y,J.m-1,J.d)-START)/864e5);if(di>4)view.querySelectorAll('.sched.main > li').forEach(li=>li.classList.add('past'));return}
   const clk=pad(Math.floor(N.min/60))+':'+pad(N.min%60);
   const cr=N.ci>=0?N.rows[N.ci]:null,nr=N.ni>=0?N.rows[N.ni]:null;
   btn.innerHTML='<b class="clk">일본 '+clk+'</b><span class="tx">'+(cr?'<b>지금</b> '+esc(plain(cr.w)):'<b>다음</b> '+esc(plain(nr?nr.w:'')))+(cr&&nr?' <span class="nx">· 다음 '+esc(String(nr.t).split('~')[0])+' '+esc(plain(nr.w))+'</span>':'')+'</span>';
   pill.style.display='block';
-  if(cur!=='day'+(N.di+1))return;
   const lis=view.querySelectorAll('.sched.main > li');
+  const cd=cur.indexOf('day')===0?+cur.slice(3)-1:-1;
+  lis.forEach((li,i)=>li.classList.toggle('past',cd>=0&&(cd<N.di||(cd===N.di&&i<N.ci))));
+  if(cd!==N.di)return;
   const tag=(li,txt,c)=>{if(!li)return;li.classList.add(c);const t=li.querySelector('.t');if(t)t.insertAdjacentHTML('beforeend','<b class="nowtag'+(c==='nxt'?' nx':'')+'">'+txt+'</b>')};
   if(N.ci>=0)tag(lis[N.ci],'지금','now');else tag(lis[0],'다음','nxt')};
 const scrollNow=()=>{const li=view.querySelector('.sched.main > li.now,.sched.main > li.nxt');if(li)li.scrollIntoView({block:'center',behavior:'smooth'})};
