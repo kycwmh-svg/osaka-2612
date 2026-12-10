@@ -49,6 +49,14 @@ nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid
 .tabs button[class*=g-][aria-current=true]{background:var(--c);border-color:var(--c);color:#fff;font-weight:700}
 .tabs .gs{margin-left:10px}
 .tabs .today{border-color:var(--red);color:var(--red);font-weight:700}
+.nowpill{display:none;max-width:1100px;margin:0 auto;padding:0 max(4vw,12px) 8px}
+.nowpill button{display:flex;align-items:center;gap:8px;width:100%;font:inherit;font-size:14px;text-align:left;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--red) 40%,transparent);background:color-mix(in srgb,var(--red) 8%,var(--bg));color:var(--ink);cursor:pointer}
+.nowpill b.clk{flex:none;color:var(--red);font-variant-numeric:tabular-nums;white-space:nowrap}
+.nowpill .nx{color:var(--mut);font-size:13px}
+.nowpill span.tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sched li.now{background:color-mix(in srgb,var(--red) 10%,transparent);box-shadow:inset 4px 0 0 var(--red)}
+.nowtag{display:table;margin-top:4px;font-size:11px;font-weight:800;color:#fff;background:var(--red);border-radius:6px;padding:1px 6px;vertical-align:2px}
+.nowtag.nx{background:var(--mut)}
 main{max-width:1100px;margin:0 auto;padding:18px max(4vw,16px) 60px}
 h2{font-size:clamp(24px,4vw,32px);line-height:1.1;letter-spacing:-.02em;margin:4px 0 6px}
 .kick{color:var(--red);font-weight:700;font-size:15px}
@@ -173,7 +181,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
     <a href="https://maps.app.goo.gl/GvaWopxyFbeoEzo38" target="_blank" rel="noopener">🍣 식당 지도 <small>135곳</small></a>
   </div>
 </header>
-<nav><div class="tabs" id="tabs"></div></nav>
+<nav><div class="tabs" id="tabs"></div><div class="nowpill" id="nowpill"><button type="button" id="nowbtn"></button></div></nav>
 <main id="view"></main>
 <script>
 {
@@ -192,7 +200,8 @@ let cur='summary';
 let checks={};
 try{checks=JSON.parse(localStorage.getItem('osaka-check')||'{}')}catch(e){checks={}}
 const save=()=>{try{localStorage.setItem('osaka-check',JSON.stringify(checks))}catch(e){}};
-const now=new Date();const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const jpNow=()=>{const o={};new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date()).forEach(x=>o[x.type]=+x.value);return {y:o.year,m:o.month,d:o.day,min:(o.hour%24)*60+o.minute}};
+const J0=jpNow();const t0=new Date(J0.y,J0.m-1,J0.d);
 const diff=Math.round((t0-START)/864e5);
 const todayIdx=diff>=0&&diff<=4?diff:-1;
 document.getElementById('dday').textContent=todayIdx>=0?('오늘 '+(todayIdx+1)+'일차'):(diff<0?('출발까지 '+(-diff)+'일'):'여행 끝');
@@ -238,7 +247,7 @@ const mealsFor=n=>{const pre=n+'일 ';const groups={};
   if(snacks.length)h+='<div class="meal">'+dishFor(snacks)+'<h4>간식·쉬어 가기</h4><ol>'+snacks.map(f=>'<li><span class="nm">'+esc(f.n)+'</span> <span class="sc">'+esc(f.k)+'</span><a class="map" href="'+(f.pid?pidUrl(f.pid,f.q):mapUrl(f.q))+'">지도</a><a class="map" href="'+picQ(f,f.g+' '+f.q+' '+(f.m||''))+'" target="_blank" rel="noopener">사진</a>'+jpLine(f.jp,f.jpu)+(f.m?'<div class="sc">'+esc(f.m)+'</div>':'')+'</li>').join('')+'</ol></div>';
   return h};
 const actBar=d=>{const n=d.rows.length,k=d.rows.filter(r=>r.x&&r.x.d).length;return '<p class="actbar"><span class="act done"><i>✓ 완료</i></span> 실제로 한 일정 <b>'+k+'</b> / '+n+' · 여행 중 실제 시간을 알려 주시면 여기에 채워 넣습니다</p>'};
-const dayView=d=>'<div class="hero">'+ILL['d'+d.n]+'</div><div class="kick">'+esc(d.tag)+' · '+esc(d.date)+'</div><h2>'+esc(d.title)+'</h2><p class="lead">'+rich(d.summary)+'</p>'+galFor(d.n)+legend+actBar(d)+'<ul class="sched">'+d.rows.map(rowHtml).join('')+'</ul>'+(d.log&&d.log.length?'<h3>여행 기록</h3><ul class="notes">'+d.log.map(n=>'<li>'+rich(n)+'</li>').join('')+'</ul>':'')+(d.opt?'<h3>'+esc(d.opt.title)+'</h3><p class="sc">'+rich(d.opt.lead)+'</p><ul class="sched">'+d.opt.rows.map(rowHtml).join('')+'</ul>':'')+'<h3>식당 (① 1순위)</h3><div class="meals">'+mealsFor(d.n)+'</div><h3>챙길 것</h3><ul class="notes">'+d.notes.map(n=>'<li>'+rich(n)+'</li>').join('')+'</ul>';
+const dayView=d=>'<div class="hero">'+ILL['d'+d.n]+'</div><div class="kick">'+esc(d.tag)+' · '+esc(d.date)+'</div><h2>'+esc(d.title)+'</h2><p class="lead">'+rich(d.summary)+'</p>'+galFor(d.n)+legend+actBar(d)+'<ul class="sched main">'+d.rows.map(rowHtml).join('')+'</ul>'+(d.log&&d.log.length?'<h3>여행 기록</h3><ul class="notes">'+d.log.map(n=>'<li>'+rich(n)+'</li>').join('')+'</ul>':'')+(d.opt?'<h3>'+esc(d.opt.title)+'</h3><p class="sc">'+rich(d.opt.lead)+'</p><ul class="sched">'+d.opt.rows.map(rowHtml).join('')+'</ul>':'')+'<h3>식당 (① 1순위)</h3><div class="meals">'+mealsFor(d.n)+'</div><h3>챙길 것</h3><ul class="notes">'+d.notes.map(n=>'<li>'+rich(n)+'</li>').join('')+'</ul>';
 
 const RKL={'1순위':['1순위','r1'],'2순위':['2순위','r2'],'3순위':['3순위','r3'],'4순위':['4순위','r3'],'간식':['간식','rx'],'쉬어 가기':['쉬기','rx'],'대안':['대안','rx'],'선택':['선택','rx']};
 const gKey=g=>{const m=g.match(/^(\d)일\s*(.*)$/);if(!m)return [9,0];return [+m[1],{'점심':1,'저녁':2,'':3}[m[2]]??3]};
@@ -339,9 +348,30 @@ const backView=()=>{const b=DATA.back;return '<div class="kick">현지에서 보
   '<h3>알아 둘 것</h3><div class="scroll"><table><tbody>'+b.tips.map(([k,v])=>'<tr><td class="k">'+esc(k)+'</td><td>'+rich(v)+'</td></tr>').join('')+'</tbody></table></div>'+
   '<h3>출발 전에 한 번 더 확인할 것'+ckList(b.check,'b')};
 const view=document.getElementById('view');
+const hm=t=>{const m=String(t).match(/(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null};
+const plain=t=>String(t).replace(/\*\*/g,'').replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim();
+const pad=n=>String(n).padStart(2,'0');
+const nowInfo=()=>{const J=jpNow();const di=Math.round((new Date(J.y,J.m-1,J.d)-START)/864e5);if(di<0||di>4)return null;
+  const rows=DATA.days[di].rows;let ci=-1;rows.forEach((r,i)=>{const a=hm(r.t);if(a!==null&&a<=J.min)ci=i});
+  return {di,ci,ni:ci+1<rows.length?ci+1:-1,min:J.min,rows}};
+const markNow=()=>{const N=nowInfo();const pill=document.getElementById('nowpill'),btn=document.getElementById('nowbtn');
+  view.querySelectorAll('.sched li.now,.sched li.nxt').forEach(li=>li.classList.remove('now','nxt'));view.querySelectorAll('.nowtag').forEach(x=>x.remove());
+  if(!N){pill.style.display='none';return}
+  const clk=pad(Math.floor(N.min/60))+':'+pad(N.min%60);
+  const cr=N.ci>=0?N.rows[N.ci]:null,nr=N.ni>=0?N.rows[N.ni]:null;
+  btn.innerHTML='<b class="clk">일본 '+clk+'</b><span class="tx">'+(cr?'<b>지금</b> '+esc(plain(cr.w)):'<b>다음</b> '+esc(plain(nr?nr.w:'')))+(cr&&nr?' <span class="nx">· 다음 '+esc(String(nr.t).split('~')[0])+' '+esc(plain(nr.w))+'</span>':'')+'</span>';
+  pill.style.display='block';
+  if(cur!=='day'+(N.di+1))return;
+  const lis=view.querySelectorAll('.sched.main > li');
+  const tag=(li,txt,c)=>{if(!li)return;li.classList.add(c);const t=li.querySelector('.t');if(t)t.insertAdjacentHTML('beforeend','<b class="nowtag'+(c==='nxt'?' nx':'')+'">'+txt+'</b>')};
+  if(N.ci>=0)tag(lis[N.ci],'지금','now');else tag(lis[0],'다음','nxt')};
+const scrollNow=()=>{const li=view.querySelector('.sched.main > li.now,.sched.main > li.nxt');if(li)li.scrollIntoView({block:'center',behavior:'smooth'})};
+document.getElementById('nowbtn').addEventListener('click',()=>{const N=nowInfo();if(!N)return;const v='day'+(N.di+1);if(cur!==v)go(v);setTimeout(scrollNow,50)});
+setInterval(markNow,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)markNow()});
 const go=v=>{if(!VIEWS.some(x=>x[0]===v))v='summary';cur=v;apArea='전체';
   view.innerHTML=(v==='summary'?summaryView():v==='backup'?backView():v==='food'?foodView():v==='shop'?shopView():v==='chain'?chainView():v==='conv'?convView():v==='don'?donView():v==='drug'?drugView():dayView(DATA.days[+v.slice(3)-1]))+'<p class="foot">2026년 12월 6일 기준 계획입니다. 점수·영업시간은 검색 결과와 구글 지도 기준이며, 가기 전에 한 번 더 확인하세요.</p>';
-  drawTabs();draw();if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
+  drawTabs();draw();markNow();if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
   if(window.scrollY>200)window.scrollTo({top:0})};
 let topLevel=false;try{topLevel=window.top===window}catch(e){}
 if(topLevel)document.addEventListener('click',e=>{const l=e.target.closest('a.map');if(l){l.target='_blank';l.rel='noopener'}},true);
@@ -353,6 +383,7 @@ view.addEventListener('click',e=>{const b=e.target.closest('[data-cvst]');if(!b)
 view.addEventListener('click',e=>{const tr=e.target.closest('[data-go]');if(tr&&!e.target.closest('a'))go(tr.dataset.go)});
 window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
 go(location.hash.slice(1)||(todayIdx>=0?'day'+(todayIdx+1):'summary'));
+if(todayIdx>=0&&cur==='day'+(todayIdx+1))setTimeout(scrollNow,300);
 }
 </script>
 </body>
