@@ -228,7 +228,7 @@ s.addEventListener('keydown',e=>{const g=e.target.closest('.st');if(g&&(e.key===
 
 const legend='<div class="legend">'+[1,2,3,4].map(p=>'<span><span class="chip '+PL[p][1]+'">'+PL[p][0]+'</span> '+['꼭 가는 곳','가면 좋은 곳','시간 되면','시간 없으면 먼저 뺌'][p-1]+'</span>').join('')+'</div>';
 const rowHtml=r=>{const p=PL[r.p];return '<li class="'+(r.p===1||r.p===2?'hi':'')+(r.p===4?' lo':'')+'"><span class="t">'+esc(r.t)+'</span><span class="pc">'+(p?'<span class="chip '+p[1]+'">'+p[0]+'</span>':'')+'</span><span class="what">'+rich(r.w)+(r.q?'<a class="map" href="'+mapUrl(r.q)+'">지도</a>':'')+(r.pq?'<a class="map" href="https://www.google.com/search?tbm=isch&q='+encodeURIComponent(r.pq)+'" target="_blank" rel="noopener">사진</a>':'')+'</span>'+(r.m?'<span class="memo">'+rich(r.m)+'</span>':'')+actHtml(r)+'</li>'};
-const actHtml=r=>{if(r.x===undefined)return '';const x=r.x;if(!x)return '<span class="act">실제 <b>--:--</b></span>';return '<span class="act'+(x.d?' done':'')+'">'+(x.d?'<i>✓ 완료</i> ':'')+'실제 <b>'+esc(x.a||'--:--')+'</b>'+(x.n?' · '+rich(x.n):'')+'</span>'};
+const actHtml=r=>'';
 
 const fig=(k,cls)=>{const p=PH.img[k];if(!p)return '';return '<figure class="'+(cls||'')+'"><img src="'+p.src+'" alt="'+esc(p.cap)+'" loading="lazy" decoding="async"'+(p.pos?' style="object-position:'+p.pos+'"':'')+'><figcaption>'+esc(p.cap)+'<span class="cr">사진: '+esc(p.cr)+'</span></figcaption></figure>'};
 const galFor=n=>{const ks=PH.day[n]||[];return ks.length?'<div class="gal" aria-label="오늘 볼 곳 사진">'+ks.map(k=>fig(k)).join('')+'</div>':''};
@@ -246,7 +246,7 @@ const mealsFor=n=>{const pre=n+'일 ';const groups={};
   h=blocks.sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join('');
   if(snacks.length)h+='<div class="meal">'+dishFor(snacks)+'<h4>간식·쉬어 가기</h4><ol>'+snacks.map(f=>'<li><span class="nm">'+esc(f.n)+'</span> <span class="sc">'+esc(f.k)+'</span><a class="map" href="'+(f.pid?pidUrl(f.pid,f.q):mapUrl(f.q))+'">지도</a><a class="map" href="'+picQ(f,f.g+' '+f.q+' '+(f.m||''))+'" target="_blank" rel="noopener">사진</a>'+jpLine(f.jp,f.jpu)+(f.m?'<div class="sc">'+esc(f.m)+'</div>':'')+'</li>').join('')+'</ol></div>';
   return h};
-const actBar=d=>{const n=d.rows.length,k=d.rows.filter(r=>r.x&&r.x.d).length;return '<p class="actbar"><span class="act done"><i>✓ 완료</i></span> 실제로 한 일정 <b>'+k+'</b> / '+n+' · 여행 중 실제 시간을 알려 주시면 여기에 채워 넣습니다</p>'};
+const actBar=d=>'';
 const dayView=d=>'<div class="hero">'+ILL['d'+d.n]+'</div><div class="kick">'+esc(d.tag)+' · '+esc(d.date)+'</div><h2>'+esc(d.title)+'</h2><p class="lead">'+rich(d.summary)+'</p>'+galFor(d.n)+legend+actBar(d)+'<ul class="sched main">'+d.rows.map(rowHtml).join('')+'</ul>'+(d.log&&d.log.length?'<h3>여행 기록</h3><ul class="notes">'+d.log.map(n=>'<li>'+rich(n)+'</li>').join('')+'</ul>':'')+(d.opt?'<h3>'+esc(d.opt.title)+'</h3><p class="sc">'+rich(d.opt.lead)+'</p><ul class="sched">'+d.opt.rows.map(rowHtml).join('')+'</ul>':'')+'<h3>식당 (① 1순위)</h3><div class="meals">'+mealsFor(d.n)+'</div><h3>챙길 것</h3><ul class="notes">'+d.notes.map(n=>'<li>'+rich(n)+'</li>').join('')+'</ul>';
 
 const RKL={'1순위':['1순위','r1'],'2순위':['2순위','r2'],'3순위':['3순위','r3'],'4순위':['4순위','r3'],'간식':['간식','rx'],'쉬어 가기':['쉬기','rx'],'대안':['대안','rx'],'선택':['선택','rx']};
